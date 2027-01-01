@@ -1,0 +1,36 @@
+import type { RegistryRow } from '@/lib/types';
+import { CheckResult, fetchWithTimeout, result } from './util';
+
+// Fontes externas sem telemetria própria.
+//  - meta-capi / funis Clint: catálogo declarativo (link para o painel), sem ping enganoso.
+//  - infra (n8n, Evolution, etc.): reachability ping — "no ar" vs "inacessível".
+export async function checkExternal(row: RegistryRow): Promise<CheckResult> {
+  const url = row.sourceRef.url;
+
+  // Se a automação é esperada desativada, não pinga — mostra como declarada.
+  if (row.expectedStatus === 'desativado') {
+    return result('cinza', 'desativado (como esperado)', null, { url: url ?? null });
+  }
+
+  // Para métricas de plataforma (Meta) e funis externos, um ping seria enganoso
+  // (a página responde mesmo sem eventos fluindo). Mostramos como declarado.
+  if (row.category === 'meta-capi' || row.category === 'funil-clint') {
+    return result('cinza', 'externo — ver painel', null, { url: url ?? null });
+  }
+
+  if (!url || !/^https?:\/\//.test(url)) {
+    return result('cinza', 'externo — sem URL para checar');
+  }
+
+  try {
+    // HEAD é bloqueado por alguns hosts; GET com timeout curto.
+    const res = await fetchWithTimeout(url, { redirect: 'manual' }, 6000);
+    // Qualquer resposta (inclui 3xx/4xx) indica que o serviço está no ar.
+    if (res.status >= 500) {
+      return result('vermelho', `no ar com erro (HTTP ${res.status})`, new Date().toISOString());
+    }
+    return result('verde', 'serviço no ar', new Date().toISOString(), { httpStatus: res.status });
+  } catch (e) {
+    return result('vermelho', `inacessível (${(e as Error).message})`);
+  }
+}

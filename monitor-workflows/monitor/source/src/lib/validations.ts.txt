@@ -1,0 +1,65 @@
+import { z } from 'zod';
+
+const CATEGORIES = ['n8n', 'vercel-cron', 'github-actions', 'webhook', 'funil-clint', 'meta-capi', 'infra', 'outro'] as const;
+const SOURCES = ['n8n', 'vercel', 'github', 'supabase', 'clint', 'external'] as const;
+const EXPECTED = ['ativo', 'desativado'] as const;
+
+const supabaseSignalSchema = z.object({
+  table: z.enum(['webhook_logs', 'whatsapp_sends', 'integrations']),
+  timestampColumn: z.string().min(1).max(64),
+  statusColumn: z.string().max(64).optional(),
+  errorValue: z.string().max(64).optional(),
+  filterColumn: z.string().max(64).optional(),
+  filterValue: z.string().max(120).optional(),
+  staleAfterHours: z.number().int().positive().max(100000).optional(),
+});
+
+const sourceRefSchema = z
+  .object({
+    n8nWorkflowId: z.string().max(64).optional(),
+    vercelProjectId: z.string().max(120).optional(),
+    cronPath: z.string().max(200).optional(),
+    githubRepo: z.string().max(140).optional(),
+    githubWorkflowFile: z.string().max(140).optional(),
+    supabaseSignal: supabaseSignalSchema.optional(),
+    clintOrigin: z.string().max(120).optional(),
+    url: z.string().url().max(500).optional(),
+  })
+  .strict();
+
+export const registryCreateSchema = z.object({
+  name: z.string().min(1).max(200).trim(),
+  category: z.enum(CATEGORIES).default('outro'),
+  description: z.string().max(2000).default(''),
+  triggerType: z.string().max(120).nullish(),
+  statusSource: z.enum(SOURCES).default('external'),
+  sourceRef: sourceRefSchema.default({}),
+  expectedStatus: z.enum(EXPECTED).default('ativo'),
+  manageUrl: z.string().url().max(500).nullish(),
+  tags: z.array(z.string().max(40)).max(20).default([]),
+  sortOrder: z.number().int().min(0).max(100000).default(100),
+});
+
+export const registryUpdateSchema = registryCreateSchema.partial().extend({
+  isArchived: z.boolean().optional(),
+});
+
+export type RegistryCreateInput = z.infer<typeof registryCreateSchema>;
+export type RegistryUpdateInput = z.infer<typeof registryUpdateSchema>;
+
+// Converte input camelCase para colunas snake_case do DB.
+export function toDbRow(input: Partial<RegistryCreateInput> & { isArchived?: boolean }) {
+  const row: Record<string, unknown> = {};
+  if (input.name !== undefined) row.name = input.name;
+  if (input.category !== undefined) row.category = input.category;
+  if (input.description !== undefined) row.description = input.description;
+  if (input.triggerType !== undefined) row.trigger_type = input.triggerType;
+  if (input.statusSource !== undefined) row.status_source = input.statusSource;
+  if (input.sourceRef !== undefined) row.source_ref = input.sourceRef;
+  if (input.expectedStatus !== undefined) row.expected_status = input.expectedStatus;
+  if (input.manageUrl !== undefined) row.manage_url = input.manageUrl;
+  if (input.tags !== undefined) row.tags = input.tags;
+  if (input.sortOrder !== undefined) row.sort_order = input.sortOrder;
+  if (input.isArchived !== undefined) row.is_archived = input.isArchived;
+  return row;
+}

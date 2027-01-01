@@ -1,0 +1,178 @@
+import { getSupabase } from '@/lib/supabase';
+import type {
+  Category,
+  ExpectedStatus,
+  Health,
+  MonitorItem,
+  MonitorResponse,
+  RegistryRow,
+  SourceRef,
+  StatusRow,
+  StatusSource,
+} from '@/lib/types';
+import { CheckResult, result } from './providers/util';
+import { checkN8n } from './providers/n8n';
+import { checkVercel } from './providers/vercel';
+import { checkGithub } from './providers/github';
+import { checkSupabaseSignal } from './providers/supabase-signals';
+import { checkClint } from './providers/clint';
+import { checkExternal } from './providers/external';
+
+// ── Mapeamento DB (snake) ↔ app (camel) ──────────────────────────
+interface RegistryDbRow {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  trigger_type: string | null;
+  status_source: string;
+  source_ref: SourceRef | null;
+  expected_status: string;
+  manage_url: string | null;
+  tags: string[] | null;
+  sort_order: number;
+  is_archived: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+function mapRegistry(r: RegistryDbRow): RegistryRow {
+  return {
+    id: r.id,
+    name: r.name,
+    category: r.category as Category,
+    description: r.description,
+    triggerType: r.trigger_type,
+    statusSource: r.status_source as StatusSource,
+    sourceRef: r.source_ref ?? {},
+    expectedStatus: r.expected_status as ExpectedStatus,
+    manageUrl: r.manage_url,
+    tags: r.tags ?? [],
+    sortOrder: r.sort_order,
+    isArchived: r.is_archived,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+// ── Dispatch por fonte ───────────────────────────────────────────
+async function checkOne(row: RegistryRow): Promise<CheckResult> {
+  try {
+    switch (row.statusSource) {
+      case 'n8n':
+        return await checkN8n(row);
+      case 'vercel':
+        return await checkVercel(row);
+      case 'github':
+        return await checkGithub(row);
+      case 'supabase':
+        return await checkSupabaseSignal(row);
+      case 'clint':
+        return await checkClint(row);
+      case 'external':
+      default:
+        return await checkExternal(row);
+    }
+  } catch (e) {
+    // Uma fonte fora do ar nunca derruba o snapshot inteiro.
+    return result('cinza', `checagem falhou (${(e as Error).message})`);
+  }
+}
+
+// ── Refresh: recalcula e persiste o snapshot ─────────────────────
+export async function refreshAllStatuses(): Promise<{ checked: number; counts: Record<Health, number> }> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from('automation_registry')
+    .select('*')
+    .eq('is_archived', false);
+  if (error) throw new Error(error.message);
+
+  const rows = (data as RegistryDbRow[]).map(mapRegistry);
+  const checkedAt = new Date().toISOString();
+  const counts: Record<Health, number> = { verde: 0, amarelo: 0, vermelho: 0, cinza: 0 };
+
+  const results = await Promise.all(
+    rows.map(async (row) => {
+      const check = await checkOne(row);
+      counts[check.health]++;
+      return {
+        registry_id: row.id,
+        health: check.health,
+        last_run_at: check.lastRunAt,
+        last_result: check.lastResult,
+        detail: check.detail,
+        checked_at: checkedAt,
+      };
+    })
+  );
+
+  if (results.length > 0) {
+    const { error: upErr } = await supabase
+      .from('automation_status')
+      .upsert(results, { onConflict: 'registry_id' });
+    if (upErr) throw new Error(upErr.message);
+  }
+
+  return { checked: results.length, counts };
+}
+
+// ── Leitura combinada para o dashboard ───────────────────────────
+interface StatusDbRow {
+  registry_id: string;
+  health: string;
+  last_run_at: string | null;
+  last_result: string | null;
+  detail: Record<string, unknown> | null;
+  checked_at: string;
+}
+
+function mapStatus(s: StatusDbRow): StatusRow {
+  return {
+    registryId: s.registry_id,
+    health: s.health as Health,
+    lastRunAt: s.last_run_at,
+    lastResult: s.last_result,
+    detail: s.detail,
+    checkedAt: s.checked_at,
+  };
+}
+
+export async function getMonitor(): Promise<MonitorResponse> {
+  const supabase = getSupabase();
+  const [regRes, statRes] = await Promise.all([
+    supabase.from('automation_registry').select('*').eq('is_archived', false).order('sort_order'),
+    supabase.from('automation_status').select('*'),
+  ]);
+  if (regRes.error) throw new Error(regRes.error.message);
+  if (statRes.error) throw new Error(statRes.error.message);
+
+  const statusByReg = new Map<string, StatusRow>();
+  for (const s of (statRes.data as StatusDbRow[]) ?? []) {
+    statusByReg.set(s.registry_id, mapStatus(s));
+  }
+
+  const counts: Record<Health, number> & { total: number } = {
+    verde: 0,
+    amarelo: 0,
+    vermelho: 0,
+    cinza: 0,
+    total: 0,
+  };
+  let snapshotAt: string | null = null;
+
+  const items: MonitorItem[] = ((regRes.data as RegistryDbRow[]) ?? []).map((r) => {
+    const row = mapRegistry(r);
+    const status = statusByReg.get(row.id) ?? null;
+    if (status) {
+      counts[status.health]++;
+      if (!snapshotAt || status.checkedAt > snapshotAt) snapshotAt = status.checkedAt;
+    } else {
+      counts.cinza++;
+    }
+    counts.total++;
+    return { ...row, status };
+  });
+
+  return { items, snapshotAt, counts };
+}

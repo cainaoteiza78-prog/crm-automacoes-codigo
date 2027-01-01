@@ -1,0 +1,75 @@
+{
+  "kind": "original-topology-inspection-only",
+  "graph": "g03",
+  "sourceInactive": true,
+  "nodes": [
+    {
+      "id": "n01",
+      "nodeType": "scheduleTrigger",
+      "position": [
+        200,
+        300
+      ],
+      "typeVersion": 1.2,
+      "inspectionOnly": true,
+      "source": "held"
+    },
+    {
+      "id": "n02",
+      "nodeType": "set",
+      "position": [
+        430,
+        300
+      ],
+      "typeVersion": 3.4,
+      "inspectionOnly": true,
+      "source": "held"
+    },
+    {
+      "id": "n03",
+      "nodeType": "httpRequest",
+      "position": [
+        660,
+        300
+      ],
+      "typeVersion": 4.2,
+      "inspectionOnly": true,
+      "source": "held"
+    },
+    {
+      "id": "n04",
+      "nodeType": "httpRequest",
+      "position": [
+        890,
+        300
+      ],
+      "typeVersion": 4.2,
+      "inspectionOnly": true,
+      "source": "held"
+    }
+  ],
+  "edges": [
+    {
+      "from": "n01",
+      "out": 0,
+      "to": "n02",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n02",
+      "out": 0,
+      "to": "n03",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n03",
+      "out": 0,
+      "to": "n04",
+      "in": 0,
+      "channel": "main"
+    }
+  ],
+  "execution": "disabled; no import format; no credentials or endpoint values"
+}

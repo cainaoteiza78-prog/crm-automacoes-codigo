@@ -1,0 +1,77 @@
+// Tipos compartilhados do Monitor de Automações.
+
+export type Category =
+  | 'n8n'
+  | 'vercel-cron'
+  | 'github-actions'
+  | 'webhook'
+  | 'funil-clint'
+  | 'meta-capi'
+  | 'infra'
+  | 'outro';
+
+export type StatusSource = 'n8n' | 'vercel' | 'github' | 'supabase' | 'clint' | 'external';
+
+export type Health = 'verde' | 'amarelo' | 'vermelho' | 'cinza';
+
+export type ExpectedStatus = 'ativo' | 'desativado';
+
+// Referência de como localizar/checar a automação na sua fonte de estado.
+export interface SourceRef {
+  n8nWorkflowId?: string;
+  vercelProjectId?: string;
+  cronPath?: string;
+  githubRepo?: string; // "owner/repo"
+  githubWorkflowFile?: string; // "db-backup.yml"
+  supabaseSignal?: SupabaseSignal;
+  clintOrigin?: string;
+  url?: string;
+}
+
+// Sinal do Supabase usado para inferir saúde (última atividade + erros).
+export interface SupabaseSignal {
+  table: 'webhook_logs' | 'whatsapp_sends' | 'integrations';
+  timestampColumn: string; // ex.: "timestamp", "created_at", "last_used"
+  statusColumn?: string; // opcional, ex.: "status"
+  errorValue?: string; // valor que representa erro, ex.: "error"
+  filterColumn?: string; // ex.: "source"
+  filterValue?: string; // generic source reference example
+  staleAfterHours?: number; // sem atividade após X horas => amarelo/cinza
+}
+
+export interface RegistryRow {
+  id: string;
+  name: string;
+  category: Category;
+  description: string;
+  triggerType: string | null;
+  statusSource: StatusSource;
+  sourceRef: SourceRef;
+  expectedStatus: ExpectedStatus;
+  manageUrl: string | null;
+  tags: string[];
+  sortOrder: number;
+  isArchived: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StatusRow {
+  registryId: string;
+  health: Health;
+  lastRunAt: string | null;
+  lastResult: string | null;
+  detail: Record<string, unknown> | null;
+  checkedAt: string;
+}
+
+// Linha combinada (catálogo + snapshot) entregue ao dashboard.
+export interface MonitorItem extends RegistryRow {
+  status: StatusRow | null;
+}
+
+export interface MonitorResponse {
+  items: MonitorItem[];
+  snapshotAt: string | null; // checkedAt mais recente entre os itens
+  counts: Record<Health, number> & { total: number };
+}

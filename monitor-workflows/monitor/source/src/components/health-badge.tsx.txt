@@ -1,0 +1,16 @@
+'use client';
+import type { Health } from '@/lib/types';
+import { HEALTH_META } from '@/lib/ui-meta';
+
+export function HealthBadge({ health }: { health: Health }) {
+  const meta = HEALTH_META[health];
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap"
+      style={{ background: `${meta.color}22`, color: meta.color }}
+    >
+      <span className="w-1.5 h-1.5 rounded-full" style={{ background: meta.color }} />
+      {meta.label}
+    </span>
+  );
+}

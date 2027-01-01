@@ -1,0 +1,10 @@
+function fmt(d) {
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+const now = new Date();
+const from = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+const token = $json.access_token;
+return [{ json: { token, betweenDates: `${fmt(from)},${fmt(now)}` } }];

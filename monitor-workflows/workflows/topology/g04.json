@@ -1,0 +1,118 @@
+{
+  "kind": "original-topology-inspection-only",
+  "graph": "g04",
+  "sourceInactive": true,
+  "nodes": [
+    {
+      "id": "n01",
+      "nodeType": "webhook",
+      "position": [
+        200,
+        300
+      ],
+      "typeVersion": 2,
+      "inspectionOnly": true,
+      "source": "held"
+    },
+    {
+      "id": "n02",
+      "nodeType": "code",
+      "position": [
+        420,
+        300
+      ],
+      "typeVersion": 2,
+      "inspectionOnly": true,
+      "source": "workflows/source/g04-n02.js.txt"
+    },
+    {
+      "id": "n03",
+      "nodeType": "splitInBatches",
+      "position": [
+        640,
+        300
+      ],
+      "typeVersion": 3,
+      "inspectionOnly": true,
+      "source": "held"
+    },
+    {
+      "id": "n04",
+      "nodeType": "httpRequest",
+      "position": [
+        880,
+        220
+      ],
+      "typeVersion": 4.2,
+      "inspectionOnly": true,
+      "source": "held"
+    },
+    {
+      "id": "n05",
+      "nodeType": "httpRequest",
+      "position": [
+        1120,
+        220
+      ],
+      "typeVersion": 4.2,
+      "inspectionOnly": true,
+      "source": "held"
+    },
+    {
+      "id": "n06",
+      "nodeType": "wait",
+      "position": [
+        1360,
+        220
+      ],
+      "typeVersion": 1.1,
+      "inspectionOnly": true,
+      "source": "held"
+    }
+  ],
+  "edges": [
+    {
+      "from": "n01",
+      "out": 0,
+      "to": "n02",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n02",
+      "out": 0,
+      "to": "n03",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n03",
+      "out": 1,
+      "to": "n04",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n04",
+      "out": 0,
+      "to": "n05",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n05",
+      "out": 0,
+      "to": "n06",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n06",
+      "out": 0,
+      "to": "n03",
+      "in": 0,
+      "channel": "main"
+    }
+  ],
+  "execution": "disabled; no import format; no credentials or endpoint values"
+}

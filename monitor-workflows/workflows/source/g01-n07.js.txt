@@ -1,0 +1,5 @@
+const items = $input.all();
+if (items.length === 0) {
+  return [{ json: { _empty: true, _source: 'meetings_yesterday' } }];
+}
+return items;

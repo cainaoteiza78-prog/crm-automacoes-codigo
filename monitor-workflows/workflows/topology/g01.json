@@ -1,0 +1,215 @@
+{
+  "kind": "original-topology-inspection-only",
+  "graph": "g01",
+  "sourceInactive": true,
+  "nodes": [
+    {
+      "id": "n01",
+      "nodeType": "webhook",
+      "position": [
+        240,
+        300
+      ],
+      "typeVersion": 2,
+      "inspectionOnly": true,
+      "source": "held"
+    },
+    {
+      "id": "n02",
+      "nodeType": "code",
+      "position": [
+        480,
+        300
+      ],
+      "typeVersion": 2,
+      "inspectionOnly": true,
+      "source": "held"
+    },
+    {
+      "id": "n03",
+      "nodeType": "httpRequest",
+      "position": [
+        720,
+        200
+      ],
+      "typeVersion": 4.2,
+      "inspectionOnly": true,
+      "source": "held"
+    },
+    {
+      "id": "n04",
+      "nodeType": "httpRequest",
+      "position": [
+        720,
+        420
+      ],
+      "typeVersion": 4.2,
+      "inspectionOnly": true,
+      "source": "held"
+    },
+    {
+      "id": "n05",
+      "nodeType": "httpRequest",
+      "position": [
+        720,
+        620
+      ],
+      "typeVersion": 4.2,
+      "inspectionOnly": true,
+      "source": "held"
+    },
+    {
+      "id": "n06",
+      "nodeType": "code",
+      "position": [
+        940,
+        200
+      ],
+      "typeVersion": 2,
+      "inspectionOnly": true,
+      "source": "workflows/source/g01-n06.js.txt"
+    },
+    {
+      "id": "n07",
+      "nodeType": "code",
+      "position": [
+        940,
+        420
+      ],
+      "typeVersion": 2,
+      "inspectionOnly": true,
+      "source": "workflows/source/g01-n07.js.txt"
+    },
+    {
+      "id": "n08",
+      "nodeType": "code",
+      "position": [
+        940,
+        620
+      ],
+      "typeVersion": 2,
+      "inspectionOnly": true,
+      "source": "workflows/source/g01-n08.js.txt"
+    },
+    {
+      "id": "n09",
+      "nodeType": "merge",
+      "position": [
+        1160,
+        420
+      ],
+      "typeVersion": 3,
+      "inspectionOnly": true,
+      "source": "held"
+    },
+    {
+      "id": "n10",
+      "nodeType": "code",
+      "position": [
+        1380,
+        420
+      ],
+      "typeVersion": 2,
+      "inspectionOnly": true,
+      "source": "held"
+    },
+    {
+      "id": "n11",
+      "nodeType": "httpRequest",
+      "position": [
+        1620,
+        420
+      ],
+      "typeVersion": 4.2,
+      "inspectionOnly": true,
+      "source": "held"
+    }
+  ],
+  "edges": [
+    {
+      "from": "n01",
+      "out": 0,
+      "to": "n02",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n02",
+      "out": 0,
+      "to": "n03",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n02",
+      "out": 0,
+      "to": "n04",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n02",
+      "out": 0,
+      "to": "n05",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n03",
+      "out": 0,
+      "to": "n06",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n04",
+      "out": 0,
+      "to": "n07",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n05",
+      "out": 0,
+      "to": "n08",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n06",
+      "out": 0,
+      "to": "n09",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n07",
+      "out": 0,
+      "to": "n09",
+      "in": 1,
+      "channel": "main"
+    },
+    {
+      "from": "n08",
+      "out": 0,
+      "to": "n09",
+      "in": 2,
+      "channel": "main"
+    },
+    {
+      "from": "n09",
+      "out": 0,
+      "to": "n10",
+      "in": 0,
+      "channel": "main"
+    },
+    {
+      "from": "n10",
+      "out": 0,
+      "to": "n11",
+      "in": 0,
+      "channel": "main"
+    }
+  ],
+  "execution": "disabled; no import format; no credentials or endpoint values"
+}

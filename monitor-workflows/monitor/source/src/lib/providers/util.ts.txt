@@ -1,0 +1,44 @@
+import type { Health } from '@/lib/types';
+
+export interface CheckResult {
+  health: Health;
+  lastRunAt: string | null;
+  lastResult: string | null;
+  detail: Record<string, unknown> | null;
+}
+
+export function result(
+  health: Health,
+  lastResult: string | null,
+  lastRunAt: string | null = null,
+  detail: Record<string, unknown> | null = null
+): CheckResult {
+  return { health, lastResult, lastRunAt, detail };
+}
+
+// fetch com timeout via AbortController.
+export async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = 8000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal, cache: 'no-store' });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function fetchJson<T = unknown>(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = 8000
+): Promise<T> {
+  const res = await fetchWithTimeout(url, init, timeoutMs);
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return (await res.json()) as T;
+}

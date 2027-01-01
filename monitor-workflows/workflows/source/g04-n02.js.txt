@@ -1,0 +1,19 @@
+const root = items[0].json.body || items[0].json;
+const sends = Array.isArray(root.sends) ? root.sends : [];
+const batchId = root.batchId;
+const messageBody = root.messageBody;
+const callbackUrl = root.callback && root.callback.url;
+if (!callbackUrl) {
+  throw new Error('Callback URL missing');
+}
+return sends.map((s) => ({
+  json: {
+    sendId: s.sendId,
+    groupId: s.groupId,
+    evolutionGroupId: s.evolutionGroupId,
+    groupName: s.groupName || null,
+    batchId,
+    messageBody,
+    callbackUrl
+  }
+}));

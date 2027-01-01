@@ -1,0 +1,65 @@
+import type { RegistryRow } from '@/lib/types';
+import { CheckResult, fetchJson, result } from './util';
+
+interface N8nWorkflow {
+  active?: boolean;
+  name?: string;
+}
+interface N8nExecution {
+  id?: string | number;
+  finished?: boolean;
+  status?: string; // 'success' | 'error' | 'waiting' | 'running' | 'canceled' (n8n recente)
+  startedAt?: string;
+  stoppedAt?: string;
+}
+
+function base(): { url: string; key: string } | null {
+  const url = process.env.N8N_API_URL;
+  const key = process.env.N8N_API_KEY;
+  if (!url || !key) return null;
+  return { url: url.replace(/\/$/, ''), key };
+}
+
+export async function checkN8n(row: RegistryRow): Promise<CheckResult> {
+  const cfg = base();
+  if (!cfg) return result('cinza', 'N8N_API_KEY não configurada');
+  const id = row.sourceRef.n8nWorkflowId;
+  if (!id) return result('cinza', 'sem workflowId no catálogo');
+
+  const headers = { 'X-N8N-API-KEY': cfg.key, Accept: 'application/json' };
+
+  let active = false;
+  try {
+    const wf = await fetchJson<N8nWorkflow>(`${cfg.url}/workflows/${id}`, { headers });
+    active = !!wf.active;
+  } catch (e) {
+    return result('vermelho', `workflow inacessível (${(e as Error).message})`);
+  }
+
+  // Última execução.
+  let exec: N8nExecution | null = null;
+  try {
+    const resp = await fetchJson<{ data?: N8nExecution[] }>(
+      `${cfg.url}/executions?workflowId=${encodeURIComponent(id)}&limit=1&includeData=false`,
+      { headers }
+    );
+    exec = resp.data?.[0] ?? null;
+  } catch {
+    /* execuções podem falhar isoladamente; segue só com active */
+  }
+
+  const lastRunAt = exec?.stoppedAt || exec?.startedAt || null;
+  const isError = exec?.status === 'error' || (exec?.finished === false && exec?.status !== 'running' && exec?.status !== 'waiting');
+
+  if (!active) {
+    if (row.expectedStatus === 'desativado') {
+      return result('cinza', 'desativado (como esperado)', lastRunAt, { active });
+    }
+    return result('vermelho', 'workflow PARADO (inativo)', lastRunAt, { active });
+  }
+
+  // Ativo:
+  if (!exec) return result('amarelo', 'ativo, sem execuções recentes', null, { active });
+  if (isError) return result('amarelo', 'última execução com ERRO', lastRunAt, { active, status: exec.status });
+  return result('verde', `ativo — última execução OK`, lastRunAt, { active, status: exec.status ?? 'success' });
+}
